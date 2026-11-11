@@ -13,6 +13,7 @@ import {
   formatDate,
   getDueInfo,
   isMissingTableError,
+  isPeriodicCheck,
   type DueState,
 } from "@/lib/maintenance";
 import type { HydrantIntervention, HydrantStatus, InterventionCategory, InterventionOutcome } from "@/types/hydrant";
@@ -143,7 +144,7 @@ export default function RegistroInterventiPage() {
   const dueRows = useMemo(() => {
     const lastByHydrant = new Map<string, string>();
     for (const i of interventions) {
-      if (i.category !== "verifica") continue;
+      if (!isPeriodicCheck(i.category)) continue;
       const prev = lastByHydrant.get(i.hydrant_id);
       if (!prev || i.performed_at > prev) lastByHydrant.set(i.hydrant_id, i.performed_at);
     }
@@ -166,7 +167,7 @@ export default function RegistroInterventiPage() {
   function exportRegistro() {
     downloadCsv(
       `registro_interventi_${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Data", "Comune", "Idrante", "Indirizzo", "Tipo intervento", "Codice", "Descrizione codice", "Esito", "Acqua", "Pressione (bar)", "Quantità", "Eseguito da", "Stato dopo", "Note", "Registrato da", "Foto"],
+      ["Data", "Comune", "Idrante", "Indirizzo", "Tipo intervento", "Codice", "Descrizione codice", "Esito", "Acqua", "Pressione verificata", "Pressione (bar)", "Quantità", "Eseguito da", "Stato dopo", "Note", "Registrato da", "Foto"],
       filteredInterventions.map((i) => [
         formatDate(i.performed_at),
         i.municipalities?.name ?? "",
@@ -177,6 +178,7 @@ export default function RegistroInterventiPage() {
         i.code ? codeDescriptions.get(i.code) ?? "" : "",
         i.outcome ?? "",
         i.water_ok === null ? "" : i.water_ok ? "SI" : "NO",
+        i.pressure_ok === null ? "" : i.pressure_ok ? "SI" : "NO",
         i.pressure_bar ?? "",
         i.quantity ?? "",
         i.performed_by ?? "",
@@ -324,6 +326,7 @@ export default function RegistroInterventiPage() {
                       <td className="px-4 py-3 text-xs font-semibold space-y-0.5">
                         {i.outcome && <span className="block">{OUTCOME_LABELS[i.outcome]}</span>}
                         {i.water_ok !== null && <span className="block">{i.water_ok ? "💧 Acqua OK" : "🚱 Acqua non arriva"}</span>}
+                        {i.pressure_ok !== null && <span className="block">{i.pressure_ok ? "✅ Pressione verificata" : "⚠️ Pressione non verificata"}</span>}
                         {i.pressure_bar !== null && <span className="block">⏱️ {i.pressure_bar} bar</span>}
                         {i.quantity !== null && <span className="block">Quantità: {i.quantity}</span>}
                         {i.status_after && <span className="block">Stato → {i.status_after}</span>}
@@ -387,7 +390,7 @@ export default function RegistroInterventiPage() {
               </button>
             </div>
             <p className="text-xs text-slate-500">
-              La verifica va ripetuta ogni 6 mesi. Se un idrante non ha ancora verifiche registrate, vale la data del censimento.
+              Verifica e prova acqua vanno ripetute ogni 6 mesi: vale la più recente delle due. Se un idrante non ha ancora controlli registrati, vale la data del censimento.
             </p>
           </div>
 

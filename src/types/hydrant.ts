@@ -110,7 +110,9 @@ export type HydrantIntervention = {
   outcome: InterventionOutcome | null;
   /** Prova acqua: l'acqua arriva? */
   water_ok: boolean | null;
-  /** Prova acqua: pressione misurata in bar */
+  /** Prova acqua: pressione verificata? (molti acquedotti hanno pressioni ridotte) */
+  pressure_ok: boolean | null;
+  /** Prova acqua: pressione misurata in bar (facoltativa) */
   pressure_bar: number | null;
   /** Tappi / catenelle montati */
   quantity: number | null;

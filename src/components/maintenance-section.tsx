@@ -200,6 +200,11 @@ export function MaintenanceSection({ hydrant, userName, isAdmin, onEdit, onHydra
                       {item.water_ok ? "💧 Acqua OK" : "🚱 Acqua non arriva"}
                     </span>
                   )}
+                  {item.pressure_ok !== null && (
+                    <span className="rounded-md bg-white px-2 py-1 border border-slate-200">
+                      {item.pressure_ok ? "✅ Pressione verificata" : "⚠️ Pressione non verificata"}
+                    </span>
+                  )}
                   {item.pressure_bar !== null && (
                     <span className="rounded-md bg-white px-2 py-1 border border-slate-200">⏱️ {item.pressure_bar} bar</span>
                   )}
@@ -268,6 +273,7 @@ function InterventionForm({
   const [code, setCode] = useState("");
   const [outcome, setOutcome] = useState<InterventionOutcome | null>(null);
   const [waterOk, setWaterOk] = useState<boolean | null>(null);
+  const [pressureOk, setPressureOk] = useState<boolean | null>(null);
   const [pressure, setPressure] = useState("");
   const [quantity, setQuantity] = useState("");
   const [performedBy, setPerformedBy] = useState(userName ?? "");
@@ -308,6 +314,7 @@ function InterventionForm({
           code: codeEntry?.code ?? null,
           outcome,
           water_ok: isWaterTest ? waterOk : null,
+          pressure_ok: isWaterTest ? pressureOk : null,
           pressure_bar: isWaterTest ? pressureValue : null,
           quantity: hasQuantity && quantity.trim() ? Number(quantity) : null,
           performed_by: performedBy.trim() || null,
@@ -417,7 +424,7 @@ function InterventionForm({
           </div>
 
           {isWaterTest && (
-            <div className="grid grid-cols-1 gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-4 sm:grid-cols-3">
               <section>
                 <p className="mb-1.5 text-xs font-black uppercase tracking-wider text-blue-800">Arriva acqua?</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -426,7 +433,14 @@ function InterventionForm({
                 </div>
               </section>
               <section>
-                <label htmlFor="int-pressure" className="mb-1.5 block text-xs font-black uppercase tracking-wider text-blue-800">Pressione (bar)</label>
+                <p className="mb-1.5 text-xs font-black uppercase tracking-wider text-blue-800">Pressione verificata?</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setPressureOk(true)} className={chip(pressureOk === true)}>✅ SÌ</button>
+                  <button type="button" onClick={() => setPressureOk(false)} className={chip(pressureOk === false)}>⚠️ NO</button>
+                </div>
+              </section>
+              <section>
+                <label htmlFor="int-pressure" className="mb-1.5 block text-xs font-black uppercase tracking-wider text-blue-800">Pressione in bar (se misurata)</label>
                 <input
                   id="int-pressure"
                   inputMode="decimal"

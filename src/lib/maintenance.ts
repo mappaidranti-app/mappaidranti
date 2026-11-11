@@ -32,8 +32,12 @@ export const CATEGORIES = Object.keys(CATEGORY_LABELS) as InterventionCategory[]
 export const VERIFICATION_INTERVAL_MONTHS = 6;
 /** "In scadenza" quando mancano meno di 30 giorni */
 export const DUE_SOON_DAYS = 30;
-/** Interventi che valgono come controllo periodico */
-const VERIFICATION_CATEGORIES: InterventionCategory[] = ["verifica"];
+/** Interventi che valgono come controllo periodico (verifiche e prove acqua, entrambe semestrali) */
+const VERIFICATION_CATEGORIES: InterventionCategory[] = ["verifica", "prova_acqua"];
+
+export function isPeriodicCheck(category: InterventionCategory) {
+  return VERIFICATION_CATEGORIES.includes(category);
+}
 
 export type DueState = "in_regola" | "in_scadenza" | "scaduta";
 
@@ -64,7 +68,7 @@ function addMonths(date: Date, months: number) {
 export function lastVerificationDate(interventions: Pick<HydrantIntervention, "category" | "performed_at">[]) {
   let last: string | null = null;
   for (const i of interventions) {
-    if (VERIFICATION_CATEGORIES.includes(i.category) && (!last || i.performed_at > last)) last = i.performed_at;
+    if (isPeriodicCheck(i.category) && (!last || i.performed_at > last)) last = i.performed_at;
   }
   return last;
 }
