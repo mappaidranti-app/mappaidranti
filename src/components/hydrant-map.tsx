@@ -94,6 +94,11 @@ const SOTTOSUOLO_SVG =
 
 const iconCache = new Map<string, L.DivIcon>();
 
+/** Confronto dei nomi dei comuni senza maiuscole, accenti, apostrofi e spazi doppi */
+function normalizeMunicipalityName(name: string) {
+  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
 /** Ricostruisce lo stato del modulo da un idrante salvato (per la modifica). */
 function formFromHydrant(h: Hydrant): HydrantFormState {
   const dn = h.dn || "";
@@ -285,6 +290,14 @@ export default function HydrantMap({ mode = "consultazione" }: { mode?: "consult
   const [statusFilter, setStatusFilter] = useState<HydrantStatus | "">(isOperativa ? "" : "Funzionante");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [municipalitiesFilterList, setMunicipalitiesFilterList] = useState<{id: string, name: string}[]>([]);
+  // Comune rilevato dalla posizione, se corrisponde a uno dei comuni registrati
+  const matchedMunicipality = useMemo(() => {
+    if (!currentMunicipality) return null;
+    const target = normalizeMunicipalityName(currentMunicipality);
+    return municipalitiesFilterList.find((m) => normalizeMunicipalityName(m.name) === target) ?? null;
+  }, [currentMunicipality, municipalitiesFilterList]);
+  // Chi ha un comune nel profilo salva sempre lì; il superadmin usa il comune rilevato
+  const resolvedMunicipalityId = municipalityId ?? matchedMunicipality?.id ?? null;
   const [selectedMunicipalityFilter, setSelectedMunicipalityFilter] = useState<string>("all");
 
   const stats = useMemo(
@@ -723,8 +736,8 @@ export default function HydrantMap({ mode = "consultazione" }: { mode?: "consult
         notes: form.notes.trim() || null,
         latitude: draftPosition.latitude,
         longitude: draftPosition.longitude,
-        // In modifica il comune resta quello dell'idrante (se mancava, si assegna quello dell'utente)
-        municipality_id: editingHydrant ? (editingHydrant.municipality_id ?? municipalityId) : municipalityId,
+        // In modifica il comune resta quello dell'idrante (se mancava, si assegna quello dell'utente o quello rilevato)
+        municipality_id: editingHydrant ? (editingHydrant.municipality_id ?? resolvedMunicipalityId) : resolvedMunicipalityId,
         hamlet: null,
         street: form.street.trim() || null,
         street_number: form.street_number.trim() || null,
@@ -1272,6 +1285,15 @@ export default function HydrantMap({ mode = "consultazione" }: { mode?: "consult
                       placeholder="Ricerca Comune..."
                       className="h-12 w-full rounded-lg border border-slate-300 bg-slate-50 px-4 text-base outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
                     />
+                    {!municipalityId && currentMunicipality && !(editingHydrant?.municipality_id) && (
+                      matchedMunicipality ? (
+                        <p className="mt-1 text-xs font-semibold text-emerald-700">✓ Collegato al comune registrato {matchedMunicipality.name}</p>
+                      ) : (
+                        <p className="mt-1 text-xs font-semibold text-amber-700">
+                          ⚠️ Comune non presente tra quelli registrati: l&apos;idrante verrà salvato senza comune.
+                        </p>
+                      )
+                    )}
                   </Field>
                 </div>
                 <div className="col-span-1">
